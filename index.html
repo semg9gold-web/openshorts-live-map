@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpenShorts Live Map</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="board">
+    <header class="top">
+      <h1>OpenShorts Live Map</h1>
+      <p class="muted">Flux en direct entre les services</p>
+    </header>
+
+    <section class="map-wrap">
+      <svg viewBox="0 0 960 420" class="map" aria-label="live network map">
+        <defs>
+          <linearGradient id="lineGrad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#6ea8fe" />
+            <stop offset="100%" stop-color="#2dd4bf" />
+          </linearGradient>
+        </defs>
+
+        <path class="edge" data-edge="pc-open" d="M130 200 C 220 200, 260 200, 350 200" />
+        <path class="edge" data-edge="open-comp" d="M430 200 C 500 200, 550 170, 620 140" />
+        <path class="edge" data-edge="comp-yt" d="M690 120 C 760 105, 800 95, 860 80" />
+        <path class="edge" data-edge="comp-gh" d="M690 145 C 760 150, 805 150, 860 152" />
+        <path class="edge" data-edge="comp-sheets" d="M690 170 C 760 190, 805 220, 860 248" />
+
+        <g class="node" data-node="pc" transform="translate(80 170)">
+          <rect rx="14" ry="14" width="120" height="58" />
+          <text x="60" y="35" text-anchor="middle">PC Mammouth</text>
+        </g>
+
+        <g class="node" data-node="openshorts" transform="translate(320 170)">
+          <rect rx="14" ry="14" width="140" height="58" />
+          <text x="70" y="35" text-anchor="middle">OpenShorts</text>
+        </g>
+
+        <g class="node" data-node="composio" transform="translate(590 120)">
+          <rect rx="14" ry="14" width="120" height="58" />
+          <text x="60" y="35" text-anchor="middle">Composio</text>
+        </g>
+
+        <g class="node" data-node="youtube" transform="translate(830 50)">
+          <rect rx="12" ry="12" width="110" height="48" />
+          <text x="55" y="30" text-anchor="middle">YouTube</text>
+        </g>
+
+        <g class="node" data-node="github" transform="translate(830 128)">
+          <rect rx="12" ry="12" width="110" height="48" />
+          <text x="55" y="30" text-anchor="middle">GitHub</text>
+        </g>
+
+        <g class="node" data-node="sheets" transform="translate(830 226)">
+          <rect rx="12" ry="12" width="110" height="48" />
+          <text x="55" y="30" text-anchor="middle">Sheets</text>
+        </g>
+      </svg>
+    </section>
+
+    <section class="panel">
+      <div>
+        <h2 id="title">Composio</h2>
+        <p id="status" class="status status-live">actif</p>
+      </div>
+      <p id="details" class="muted">Route en cours: OpenShorts → Composio → YouTube pour récupérer la source.</p>
+      <div class="links">
+        <a href="https://github.com/xspring1982/openshorts.io" target="_blank" rel="noreferrer">Repo</a>
+        <a href="https://docs.google.com/spreadsheets/d/1vqXc873PRH0CDxELRlsRRlgYVljv364v42AR8-JhPrs/edit" target="_blank" rel="noreferrer">Google Sheet</a>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
