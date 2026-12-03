@@ -1,0 +1,26 @@
+{
+  "updated_at": "2026-12-03T09:54:44Z",
+  "job": {
+    "id": "3582d7a4-ed1d-4abc-a79e-f5b35282e2f4",
+    "source_title": "UNE FIN MONUMENTALE ? (Let's Play GTA VI) #11",
+    "channel": "Domingo Replay",
+    "source_url": "https://www.youtube.com/watch?v=2HESkbe9CTI",
+    "target_clips": 6,
+    "published": []
+  },
+  "toolkits": [
+    { "id": "youtube", "name": "YouTube", "account": "@sem_g9", "state": "connected", "role": "publication des shorts" },
+    { "id": "github", "name": "GitHub", "account": "semg9gold-web", "state": "connected", "role": "hébergement de cette page" },
+    { "id": "googlesheets", "name": "Google Sheets", "account": "semg9.gold@gmail.com", "state": "connected", "role": "suivi des clips" },
+    { "id": "serpapi", "name": "SerpAPI", "account": "compte instantané composio", "state": "connected", "role": "recherche de vidéos" }
+  ],
+  "events": [
+    { "t": "2026-12-03T09:54:44Z", "tool": "github", "text": "nouvelle version de cette page déployée : arbre et suivi en direct" },
+    { "t": "2026-12-03T09:33:26Z", "tool": "composio", "text": "connexions vérifiées : youtube, github et google sheets actives" },
+    { "t": "2026-12-03T09:25:22Z", "tool": "agent", "text": "job openshorts lancé : 6 clips verticaux demandés sur l'épisode #11" },
+    { "t": "2026-12-03T09:24:50Z", "tool": "serpapi", "text": "recherche youtube « Domingo Replay lets play GTA 6 » : épisode #11 trouvé" },
+    { "t": "2026-12-03T09:24:08Z", "tool": "github", "text": "build github pages réussi, page de nouveau en ligne" },
+    { "t": "2026-12-03T09:23:25Z", "tool": "github", "text": "build github pages relancé après l'erreur 404" },
+    { "t": "2026-12-03T09:18:01Z", "tool": "youtube", "text": "vidéo de test de 2 s publiée (pas un vrai short)", "url": "https://www.youtube.com/watch?v=rHWvQz1urbw" }
+  ]
+}
