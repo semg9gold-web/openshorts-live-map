@@ -354,6 +354,8 @@ h2 { font-size: 24px; margin-top: 6px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .wire.is-flow, .dot { animation: none !important; }
+  /* Keep flow direction visible while softening other motion cues. */
+  .dot { animation: none !important; }
+  .wire.is-flow { animation: flow 1.2s linear infinite; }
   .node, .btn-quiet { transition: none; }
 }
