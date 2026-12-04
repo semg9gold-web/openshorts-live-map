@@ -20,6 +20,14 @@
       <div class="chips">
         <span class="chip" id="chip-backend" data-state="wait"><span class="dot"></span><span class="chip-text">openshorts · connexion</span></span>
         <span class="chip" id="chip-journal" data-state="wait"><span class="dot"></span><span class="chip-text">journal agent · chargement</span></span>
+        <details class="module-settings">
+          <summary class="btn-quiet">Modules</summary>
+          <div class="module-options">
+            <label><input type="checkbox" data-module-toggle="tree" checked> Arbre</label>
+            <label><input type="checkbox" data-module-toggle="feed" checked> Journal</label>
+            <label><input type="checkbox" data-module-toggle="clips" checked> Clips</label>
+          </div>
+        </details>
       </div>
     </header>
 
@@ -28,16 +36,25 @@
         <p class="eyebrow" id="job-eyebrow">job suivi</p>
         <p class="job-title" id="job-title">aucun job suivi</p>
         <p class="job-sub" id="job-sub"></p>
+        <form class="job-select" id="job-select">
+          <label for="job-id">Identifiant du job</label>
+          <input id="job-id" name="job" placeholder="UUID du job" required>
+          <button type="submit" class="btn-quiet">Suivre</button>
+          <button type="button" class="btn-quiet" id="job-reset">Journal</button>
+          <span id="job-error" role="alert"></span>
+        </form>
       </div>
       <dl class="readouts">
         <div><dt>statut</dt><dd id="ro-status">—</dd></div>
         <div><dt>étape</dt><dd id="ro-stage">—</dd></div>
+        <div><dt>téléchargé</dt><dd id="ro-download">—</dd></div>
+        <div><dt>avancement</dt><dd id="ro-progress">—</dd></div>
         <div><dt>écoulé</dt><dd id="ro-elapsed">—</dd></div>
         <div><dt>clips</dt><dd id="ro-clips">—</dd></div>
       </dl>
     </section>
 
-    <section class="card tree-card" aria-label="arbre du système">
+    <section class="card tree-card" data-module="tree" aria-label="arbre du système">
       <div class="tree" id="tree"></div>
       <p class="legend">
         <span class="legend-item"><span class="legend-wire is-flow"></span>activité en cours</span>
@@ -46,7 +63,7 @@
     </section>
 
     <div class="grid-2">
-      <section class="card">
+      <section class="card" data-module="feed">
         <div class="panel-head">
           <div>
             <p class="eyebrow">01 · journal</p>
@@ -58,7 +75,7 @@
         <p class="empty" id="feed-empty">rien à afficher pour l'instant.</p>
       </section>
 
-      <section class="card">
+      <section class="card" data-module="clips">
         <div class="panel-head">
           <div>
             <p class="eyebrow">02 · clips</p>

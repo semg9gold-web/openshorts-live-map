@@ -87,6 +87,7 @@ function setText(e, text) {
 }
 
 function num(v) {
+  if (v == null || v === '') return null;
   const n = Number(v);
   return Number.isFinite(n) ? n : null;
 }
@@ -119,6 +120,21 @@ function fmtTc(sec) {
   const h = Math.floor(s / 3600);
   const rest = `${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}`;
   return h ? `${h}:${rest}` : rest;
+}
+
+function fmtBytes(bytes) {
+  const n = Number(bytes);
+  if (!Number.isFinite(n) || n < 0) return '—';
+  if (n < 1024) return `${Math.round(n)} B`;
+  const units = ['KB', 'MB', 'GB', 'TB'];
+  let v = n;
+  let i = -1;
+  while (v >= 1024 && i < units.length - 1) {
+    v /= 1024;
+    i += 1;
+  }
+  const d = v >= 100 ? 0 : v >= 10 ? 1 : 2;
+  return `${v.toFixed(d)} ${units[i]}`;
 }
 
 function fmtClock(t) {
@@ -166,6 +182,13 @@ function resetPipeline() {
   state.clips = new Map();
   state.currentClip = null;
   state.clipsTotal = null;
+  state.download = {
+    downloaded: null,
+    total: null,
+    percent: null,
+    sourcePresent: null,
+  };
+  state.transcriptionPercent = null;
   state.humanFeed = [];
   state.rawFeed = [];
   state.feedDirty = true;
@@ -195,7 +218,7 @@ function renderProgress() {
   let ready = 0;
   for (const c of state.clips.values()) if (c.state === 'ready') ready += 1;
   const total = state.clipsTotal || state.clips.size;
-  setDetail('render', `${ready}/${total} clips prêts`);
+  setDetail('render', `${ready}/${total || '—'} clips prêts`);
   state.clipsDirty = true;
 }
 
@@ -224,8 +247,12 @@ const RULES = [
     setDetail('download', 'source complète sur le disque');
     return `vidéo source téléchargée en ${fmtDur(m[1] * 1000)}`;
   }],
-  [/Transcribing video/, (m, t) => {
+  [/Transcribing(?: video|…|\.\.\.)\s*(\d+(?:\.\d+)?)?%?/, (m, t) => {
     startStage('transcribe', t);
+    if (m[1] != null) {
+      state.transcriptionPercent = Math.min(100, Number(m[1]));
+      setDetail('transcribe', `${Math.round(state.transcriptionPercent)}%`);
+    }
     return 'transcription de la piste audio';
   }],
   [/Detected language '([^']+)'/, (m) => {
@@ -372,6 +399,23 @@ function applyStatus(status) {
   }
 }
 
+function applyDownloadProgress(data) {
+  if (!data || typeof data !== 'object') return;
+  state.download = {
+    downloaded: num(data.bytes_downloaded),
+    total: num(data.bytes_total),
+    percent: num(data.percent),
+    sourcePresent: Boolean(data.source_present),
+  };
+
+  const d = state.download;
+  if (d.downloaded != null && d.total != null && d.total > 0) {
+    setDetail('download', `${fmtBytes(d.downloaded)} / ${fmtBytes(d.total)} · ${Math.round(d.percent || 0)}%`);
+  } else if (d.downloaded != null) {
+    setDetail('download', `${fmtBytes(d.downloaded)} téléchargés`);
+  }
+}
+
 /* ---------- polling ---------- */
 
 async function pollStatus() {
@@ -391,6 +435,12 @@ async function pollStatus() {
     ingestLogs(r.data.logs, r.data.log_times);
     applyResult(r.data.result);
     applyStatus(String(r.data.status || ''));
+    try {
+      const p = await getJson(`${API_BASE}/api/download-progress/${state.jobId}`);
+      if (p.status === 200) applyDownloadProgress(p.data);
+    } catch {
+      state.download = { downloaded: null, total: null, percent: null, sourcePresent: null };
+    }
   } catch {
     state.backend = 'off';
   }
@@ -731,7 +781,7 @@ function renderJob(now) {
 
   const hint = state.jobId && state.backend === 'off'
     ? 'backend openshorts injoignable depuis ce navigateur. ouvre cette page sur le pc mammouth pour le suivi en direct.'
-    : '';
+    : st === 'missing' ? 'job introuvable : renseigne un identifiant de job existant.' : '';
   const channel = journalJob && journalJob.channel ? String(journalJob.channel) : '';
   const source = journalJob ? safeUrl(journalJob.source_url) : null;
   const sig = [hint, channel, source].join('|');
@@ -760,6 +810,22 @@ function renderJob(now) {
   const active = STAGES.filter((s) => state.stages[s.id] && state.stages[s.id].state === 'active').map((s) => s.title);
   setText($('ro-stage'), known && active.length ? active.join(' + ') : '—');
 
+  const d = state.download || {};
+  const hasDownloaded = known && d.downloaded != null;
+  const hasTotal = hasDownloaded && d.total != null && d.total > 0;
+  setText($('ro-download'), hasDownloaded ? (hasTotal ? `${fmtBytes(d.downloaded)} / ${fmtBytes(d.total)}` : fmtBytes(d.downloaded)) : '—');
+  let ready = 0;
+  for (const c of state.clips.values()) if (c.state === 'ready') ready += 1;
+  const total = state.clipsTotal || (journalJob && num(journalJob.target_clips)) || null;
+  const transcription = state.stages.transcribe;
+  const progress = transcription && transcription.state === 'active' && state.transcriptionPercent != null
+    ? `transcription ${Math.round(state.transcriptionPercent)}%`
+    : state.stages.render && state.stages.render.state === 'active' && state.clipsTotal
+      ? `clips ${Math.round(ready / state.clipsTotal * 100)}%`
+      : state.stages.download && state.stages.download.state === 'active' && hasTotal && d.percent != null
+        ? `téléchargement ${Math.round(d.percent)}%` : '—';
+  setText($('ro-progress'), known ? progress : '—');
+
   let elapsed = '—';
   if (known && state.firstLogAt) {
     const end = st === 'processing' || st === 'queued' ? now : state.lastLogAt;
@@ -767,10 +833,7 @@ function renderJob(now) {
   }
   setText($('ro-elapsed'), elapsed);
 
-  let ready = 0;
-  for (const c of state.clips.values()) if (c.state === 'ready') ready += 1;
-  const total = state.clipsTotal || (journalJob && num(journalJob.target_clips)) || null;
-  setText($('ro-clips'), known ? `${ready}/${total || '—'}` : '—');
+  setText($('ro-clips'), known && st !== 'missing' ? `${ready}/${total || '—'}` : '—');
 }
 
 function renderFeed() {
@@ -843,6 +906,51 @@ function render() {
 }
 
 /* ---------- start ---------- */
+
+$('job-select').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const id = $('job-id').value.trim();
+  if (!UUID_RE.test(id)) {
+    setText($('job-error'), 'Identifiant invalide.');
+    return;
+  }
+  setText($('job-error'), '');
+  const url = new URL(location.href);
+  url.searchParams.set('job', id.toLowerCase());
+  history.replaceState(null, '', url);
+  await pollJournal();
+  await pollStatus();
+  render();
+});
+$('job-reset').addEventListener('click', async () => {
+  const url = new URL(location.href);
+  url.searchParams.delete('job');
+  history.replaceState(null, '', url);
+  $('job-id').value = '';
+  setText($('job-error'), '');
+  await pollJournal();
+  await pollStatus();
+  render();
+});
+
+const moduleToggles = document.querySelectorAll('[data-module-toggle]');
+let hiddenModules = [];
+try {
+  const saved = JSON.parse(localStorage.getItem('openshorts-hidden-modules') || '[]');
+  if (Array.isArray(saved)) hiddenModules = saved;
+} catch {}
+for (const toggle of moduleToggles) {
+  const module = document.querySelector(`[data-module="${toggle.dataset.moduleToggle}"]`);
+  if (!module) continue;
+  toggle.checked = !hiddenModules.includes(toggle.dataset.moduleToggle);
+  module.hidden = !toggle.checked;
+  toggle.addEventListener('change', () => {
+    module.hidden = !toggle.checked;
+    hiddenModules = [...moduleToggles].filter((item) => !item.checked).map((item) => item.dataset.moduleToggle);
+    try { localStorage.setItem('openshorts-hidden-modules', JSON.stringify(hiddenModules)); } catch {}
+    if (toggle.checked && toggle.dataset.moduleToggle === 'tree') drawWires();
+  });
+}
 
 $('toggle-raw').addEventListener('click', (e) => {
   state.showRaw = !state.showRaw;
