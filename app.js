@@ -604,6 +604,7 @@ function buildNode(def) {
   nodes.set(def.id, node);
   if (def.children && def.children.length) {
     const ul = el('ul');
+    if (def.id === 'composio') ul.classList.add('app-list');
     ul.hidden = collapsedNodes.has(def.id);
     node.setAttribute('role', 'button');
     node.setAttribute('tabindex', '0');
@@ -664,7 +665,6 @@ function setNode(id, view) {
 function drawWires() {
   const first = treeEl.querySelector('ul ul');
   if (!first) return;
-  const stacked = getComputedStyle(first).flexDirection === 'column';
   const box = treeEl.getBoundingClientRect();
   svg.setAttribute('viewBox', `0 0 ${box.width} ${box.height}`);
   const rel = (node) => {
@@ -680,6 +680,7 @@ function drawWires() {
     }
     const p = rel(nodes.get(parentId));
     const c = rel(nodes.get(childId));
+    const stacked = getComputedStyle(nodes.get(childId).parentElement.parentElement).flexDirection === 'column';
     let d;
     if (stacked) {
       const x = Math.round(p.left + 15);
