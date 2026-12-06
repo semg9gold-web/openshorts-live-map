@@ -172,6 +172,7 @@ h2 { font-size: 24px; margin-top: 6px; }
 }
 
 .tree ul { display: flex; justify-content: center; gap: 10px; }
+.tree ul[hidden] { display: none; }
 .tree li {
   flex: 1 1 0;
   min-width: 0;
@@ -196,6 +197,9 @@ h2 { font-size: 24px; margin-top: 6px; }
   transition: border-color 220ms var(--ease-out), opacity 220ms var(--ease-out);
 }
 .node.is-leaf { flex: 1 0 auto; max-width: 172px; min-height: 176px; padding: 12px; }
+.node[role='button'] { cursor: pointer; }
+.node[role='button']:hover { border-color: var(--muted); }
+.node-toggle { position: absolute; top: 10px; right: 12px; color: var(--muted); font-size: 18px; line-height: 1; }
 
 .node-title {
   margin-top: 4px;

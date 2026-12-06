@@ -5,56 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="dark" />
   <meta name="theme-color" content="#0b0d12" />
-  <title>PC Mammouth · automatisation de clips en direct</title>
+  <title>PC Mammouth · arbre des outils</title>
   <link rel="preconnect" href="https://fonts.bunny.net" />
-  <link rel="stylesheet" href="https://fonts.bunny.net/css?family=geist:400,500,600|instrument-serif:400|jetbrains-mono:400,500&display=swap" />
+  <link rel="stylesheet" href="https://fonts.bunny.net/css?family=geist:400,500,600|jetbrains-mono:400,500&display=swap" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <main class="page">
-    <header class="top">
-      <div>
-        <p class="eyebrow">pc mammouth · automatisation de clips</p>
-        <h1>ce que le système fait, en direct</h1>
-      </div>
-      <div class="chips">
-        <span class="chip" id="chip-backend" data-state="wait"><span class="dot"></span><span class="chip-text">openshorts · connexion</span></span>
-        <span class="chip" id="chip-journal" data-state="wait"><span class="dot"></span><span class="chip-text">journal agent · chargement</span></span>
-        <details class="module-settings">
-          <summary class="btn-quiet">Modules</summary>
-          <div class="module-options">
-            <label><input type="checkbox" data-module-toggle="tree" checked> Arbre</label>
-            <label><input type="checkbox" data-module-toggle="feed" checked> Journal</label>
-            <label><input type="checkbox" data-module-toggle="clips" checked> Clips</label>
-          </div>
-        </details>
-      </div>
-    </header>
-
-    <section class="card job" aria-label="job suivi">
-      <div class="job-main">
-        <p class="eyebrow" id="job-eyebrow">job suivi</p>
-        <p class="job-title" id="job-title">aucun job suivi</p>
-        <p class="job-sub" id="job-sub"></p>
-        <form class="job-select" id="job-select">
-          <label for="job-id">Identifiant du job</label>
-          <input id="job-id" name="job" placeholder="UUID du job" required>
-          <button type="submit" class="btn-quiet">Suivre</button>
-          <button type="button" class="btn-quiet" id="job-reset">Journal</button>
-          <span id="job-error" role="alert"></span>
-        </form>
-      </div>
-      <dl class="readouts">
-        <div><dt>statut</dt><dd id="ro-status">—</dd></div>
-        <div><dt>étape</dt><dd id="ro-stage">—</dd></div>
-        <div><dt>téléchargé</dt><dd id="ro-download">—</dd></div>
-        <div><dt>avancement</dt><dd id="ro-progress">—</dd></div>
-        <div><dt>écoulé</dt><dd id="ro-elapsed">—</dd></div>
-        <div><dt>clips</dt><dd id="ro-clips">—</dd></div>
-      </dl>
-    </section>
-
-    <section class="card tree-card" data-module="tree" aria-label="arbre du système">
+    <section class="tree-card" aria-label="arbre du système">
       <div class="tree" id="tree"></div>
       <p class="legend">
         <span class="legend-item"><span class="legend-wire is-flow"></span>activité en cours</span>
@@ -62,35 +20,6 @@
       </p>
     </section>
 
-    <div class="grid-2">
-      <section class="card" data-module="feed">
-        <div class="panel-head">
-          <div>
-            <p class="eyebrow">01 · journal</p>
-            <h2>ce qui se passe</h2>
-          </div>
-          <button type="button" class="btn-quiet" id="toggle-raw" aria-pressed="false">lignes techniques</button>
-        </div>
-        <ol class="feed" id="feed"></ol>
-        <p class="empty" id="feed-empty">rien à afficher pour l'instant.</p>
-      </section>
-
-      <section class="card" data-module="clips">
-        <div class="panel-head">
-          <div>
-            <p class="eyebrow">02 · clips</p>
-            <h2>clips du job</h2>
-          </div>
-        </div>
-        <ol class="clips" id="clips"></ol>
-        <p class="empty" id="clips-empty">aucun clip pour l'instant. ils apparaissent ici dès que le rendu commence.</p>
-      </section>
-    </div>
-
-    <p class="foot">
-      branche openshorts : lue toutes les 2 s sur le backend local (localhost:8000), visible uniquement depuis le pc mammouth.
-      branche agent : journal <a href="live.json">live.json</a>, écrit par l'agent à chacune de ses actions.
-    </p>
   </main>
 
   <script src="app.js"></script>
