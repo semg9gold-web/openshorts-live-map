@@ -7,6 +7,7 @@
 //     Composio apps, actions taken), rewritten by the agent when it acts.
 
 const API_BASE = 'http://localhost:8000';
+const ACTIVITY_URL = 'http://127.0.0.1:8766/activity';
 const STATUS_POLL_MS = 2000;
 const SLOW_POLL_MS = 15000;
 const RETRY_POLL_MS = 5000;
@@ -42,6 +43,7 @@ const SRC_LABEL = {
 const state = {
   journal: null,
   journalOk: null,
+  activity: null,
   backend: 'unknown', // unknown | live | off
   jobId: null,
   jobStatus: null,
@@ -455,6 +457,17 @@ async function statusLoop() {
   setTimeout(statusLoop, delay);
 }
 
+async function activityLoop() {
+  try {
+    const result = await getJson(ACTIVITY_URL);
+    state.activity = result.status === 200 && result.data && result.data.available ? result.data : null;
+  } catch {
+    state.activity = null;
+  }
+  render();
+  setTimeout(activityLoop, STATUS_POLL_MS);
+}
+
 function pickJobId() {
   const fromUrl = new URLSearchParams(location.search).get('job');
   if (fromUrl && UUID_RE.test(fromUrl)) return fromUrl.toLowerCase();
@@ -502,7 +515,33 @@ function toolkits() {
   return list.filter((k) => k && typeof k.id === 'string' && /^[a-z0-9_-]+$/.test(k.id));
 }
 
+function extraModules() {
+  const seen = new Set();
+  const parse = (items, depth) => {
+    if (!Array.isArray(items) || depth > 8) return [];
+    return items.filter((item) => {
+      if (!item || typeof item.id !== 'string' || !/^[a-z0-9_-]+$/.test(item.id) || seen.has(item.id)) return false;
+      seen.add(item.id);
+      return true;
+    }).map((item) => ({
+      id: item.id,
+      name: String(item.name || item.id),
+      description: String(item.description || ''),
+      state: item.state,
+      children: parse(item.children, depth + 1),
+    }));
+  };
+  return parse(state.journal && state.journal.modules, 0);
+}
+
 function treeDef() {
+  const moduleNode = (item) => ({
+    id: `module-${item.id}`,
+    kind: 'module',
+    title: item.name,
+    leaf: !item.children.length,
+    children: item.children.map(moduleNode),
+  });
   return {
     id: 'pc',
     kind: 'machine',
@@ -525,6 +564,7 @@ function treeDef() {
               leaf: true,
             })),
           },
+          ...extraModules().map(moduleNode),
         ],
       },
       {
@@ -544,6 +584,8 @@ function treeDef() {
   };
 }
 
+const collapsedNodes = new Set(['composio', 'openshorts']);
+
 function buildNode(def) {
   const li = el('li');
   const node = el('div', def.leaf ? 'node is-leaf' : 'node');
@@ -562,6 +604,28 @@ function buildNode(def) {
   nodes.set(def.id, node);
   if (def.children && def.children.length) {
     const ul = el('ul');
+    ul.hidden = collapsedNodes.has(def.id);
+    node.setAttribute('role', 'button');
+    node.setAttribute('tabindex', '0');
+    node.setAttribute('aria-expanded', String(!ul.hidden));
+    const indicator = el('span', 'node-toggle', ul.hidden ? '+' : '−');
+    indicator.setAttribute('aria-hidden', 'true');
+    node.append(indicator);
+    const toggle = () => {
+      ul.hidden = !ul.hidden;
+      if (ul.hidden) collapsedNodes.add(def.id);
+      else collapsedNodes.delete(def.id);
+      node.setAttribute('aria-expanded', String(!ul.hidden));
+      setText(indicator, ul.hidden ? '+' : '−');
+      drawWires();
+    };
+    node.addEventListener('click', toggle);
+    node.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        toggle();
+      }
+    });
     for (const child of def.children) {
       edges.push([def.id, child.id]);
       ul.append(buildNode(child));
@@ -572,7 +636,7 @@ function buildNode(def) {
 }
 
 function syncTree() {
-  const sig = toolkits().map((k) => k.id).join(',');
+  const sig = JSON.stringify([toolkits(), extraModules()]);
   if (sig === toolkitSig) return;
   toolkitSig = sig;
   nodes.clear();
@@ -608,6 +672,12 @@ function drawWires() {
     return { left: r.left - box.left, top: r.top - box.top, width: r.width, height: r.height, bottom: r.bottom - box.top };
   };
   for (const [parentId, childId] of edges) {
+    const key = `${parentId}>${childId}`;
+    if (!nodes.get(parentId).getClientRects().length || !nodes.get(childId).getClientRects().length) {
+      const path = wirePaths.get(key);
+      if (path) path.remove();
+      continue;
+    }
     const p = rel(nodes.get(parentId));
     const c = rel(nodes.get(childId));
     let d;
@@ -620,7 +690,6 @@ function drawWires() {
       const mid = Math.round((p.bottom + c.top) / 2);
       d = `M${px} ${Math.round(p.bottom)}V${mid}H${cx}V${Math.round(c.top)}`;
     }
-    const key = `${parentId}>${childId}`;
     let path = wirePaths.get(key);
     if (!path) {
       path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
@@ -690,7 +759,7 @@ function renderTree(now) {
     state: live ? (running ? 'active' : 'ready') : state.backend === 'off' ? 'off' : 'idle',
     status: live ? 'en ligne · localhost:8000' : state.backend === 'off' ? 'injoignable' : 'connexion',
     detail: live
-      ? running ? 'un job en cours de traitement' : 'au repos, aucun traitement en cours'
+      ? running ? 'un job en cours de traitement' : st === 'missing' ? 'job suivi introuvable' : 'aucune activité connue pour ce job'
       : state.backend === 'off' ? "backend local non joignable depuis ce navigateur" : '',
     flow: running,
   });
@@ -699,37 +768,52 @@ function renderTree(now) {
   const kits = toolkits();
   const kitIds = new Set(kits.map((k) => k.id));
   const fresh = (e) => Boolean(e) && now - e.t < FLOW_WINDOW_MS;
+  const active = new Set(state.activity && Array.isArray(state.activity.active) ? state.activity.active : []);
+  const recent = new Map(state.activity && Array.isArray(state.activity.recent) ? state.activity.recent.map((event) => [event.source, event.time]) : []);
   let composioFlow = false;
   let connected = 0;
   for (const k of kits) {
     const isOn = k.state === 'connected';
     if (isOn) connected += 1;
     const last = lastEvent((e) => e.src === k.id);
-    const flow = isOn && fresh(last);
+    const flow = active.has(k.id);
     composioFlow = composioFlow || flow;
     setNode(`app-${k.id}`, {
-      state: !isOn ? 'off' : flow ? 'active' : 'ready',
-      status: isOn ? 'connecté' : 'non connecté',
-      meta: last ? fmtAgo(now - last.t) : 'aucune action',
-      detail: last ? last.text : String(k.role || ''),
+      state: flow ? 'active' : !isOn ? 'off' : state.activity ? 'ready' : 'idle',
+      status: flow ? 'en cours' : !state.activity ? 'activité inconnue' : 'aucun appel en cours',
+      meta: recent.has(k.id) ? `dernière activité ${fmtAgo(now - recent.get(k.id))}` : '',
+      detail: String(k.role || ''),
       flow,
     });
   }
 
   const lastComposio = lastEvent((e) => e.src === 'composio' || kitIds.has(e.src));
-  composioFlow = composioFlow || fresh(lastEvent((e) => e.src === 'composio'));
+  composioFlow = composioFlow || active.has('composio');
   setNode('composio', {
-    state: state.journalOk === false ? 'off' : composioFlow ? 'active' : 'ready',
-    status: state.journalOk === false ? 'journal indisponible' : `${connected} app${connected > 1 ? 's' : ''} connectée${connected > 1 ? 's' : ''}`,
-    detail: lastComposio ? lastComposio.text : 'passerelle vers les apps connectées',
+    state: composioFlow ? 'active' : state.activity ? 'ready' : 'idle',
+    status: composioFlow ? 'en cours' : state.activity ? 'aucun appel en cours' : 'activité inconnue',
+    detail: `${connected} app${connected > 1 ? 's' : ''} dans le journal`,
     flow: composioFlow,
   });
 
   const lastAny = state.agentEvents[0] || null;
-  const agentFlow = composioFlow || fresh(lastAny);
+  const renderModule = (item) => {
+    const last = lastEvent((event) => event.src === item.id);
+    const childFlow = item.children.map(renderModule).some(Boolean);
+    const flow = active.has(item.id) || childFlow;
+    setNode(`module-${item.id}`, {
+      state: flow ? 'active' : item.state === 'connected' ? 'ready' : item.state === 'off' ? 'off' : 'idle',
+      status: flow ? 'activité récente' : item.state === 'connected' ? 'connecté · journal' : item.state === 'off' ? 'hors ligne · journal' : 'état inconnu',
+      detail: item.description,
+      flow,
+    });
+    return flow;
+  };
+  const moduleFlow = extraModules().map(renderModule).some(Boolean);
+  const agentFlow = active.has('agent') || composioFlow || moduleFlow;
   setNode('agent', {
-    state: state.journalOk === false ? 'off' : agentFlow ? 'active' : 'ready',
-    status: state.journalOk === false ? 'journal indisponible' : lastAny ? `dernière action ${fmtAgo(now - lastAny.t)}` : 'aucune action enregistrée',
+    state: agentFlow ? 'active' : state.activity ? 'ready' : 'idle',
+    status: agentFlow ? 'outil en cours' : state.activity ? 'aucun outil en cours' : 'activité inconnue',
     detail: 'pilote composio et openshorts depuis vs code',
     flow: agentFlow,
   });
@@ -898,66 +982,10 @@ function renderClips() {
 
 function render() {
   const now = Date.now();
-  renderChips(now);
-  renderJob(now);
   renderTree(now);
-  if (state.feedDirty) renderFeed();
-  if (state.clipsDirty) renderClips();
 }
 
 /* ---------- start ---------- */
-
-$('job-select').addEventListener('submit', async (event) => {
-  event.preventDefault();
-  const id = $('job-id').value.trim();
-  if (!UUID_RE.test(id)) {
-    setText($('job-error'), 'Identifiant invalide.');
-    return;
-  }
-  setText($('job-error'), '');
-  const url = new URL(location.href);
-  url.searchParams.set('job', id.toLowerCase());
-  history.replaceState(null, '', url);
-  await pollJournal();
-  await pollStatus();
-  render();
-});
-$('job-reset').addEventListener('click', async () => {
-  const url = new URL(location.href);
-  url.searchParams.delete('job');
-  history.replaceState(null, '', url);
-  $('job-id').value = '';
-  setText($('job-error'), '');
-  await pollJournal();
-  await pollStatus();
-  render();
-});
-
-const moduleToggles = document.querySelectorAll('[data-module-toggle]');
-let hiddenModules = [];
-try {
-  const saved = JSON.parse(localStorage.getItem('openshorts-hidden-modules') || '[]');
-  if (Array.isArray(saved)) hiddenModules = saved;
-} catch {}
-for (const toggle of moduleToggles) {
-  const module = document.querySelector(`[data-module="${toggle.dataset.moduleToggle}"]`);
-  if (!module) continue;
-  toggle.checked = !hiddenModules.includes(toggle.dataset.moduleToggle);
-  module.hidden = !toggle.checked;
-  toggle.addEventListener('change', () => {
-    module.hidden = !toggle.checked;
-    hiddenModules = [...moduleToggles].filter((item) => !item.checked).map((item) => item.dataset.moduleToggle);
-    try { localStorage.setItem('openshorts-hidden-modules', JSON.stringify(hiddenModules)); } catch {}
-    if (toggle.checked && toggle.dataset.moduleToggle === 'tree') drawWires();
-  });
-}
-
-$('toggle-raw').addEventListener('click', (e) => {
-  state.showRaw = !state.showRaw;
-  e.currentTarget.setAttribute('aria-pressed', String(state.showRaw));
-  state.feedDirty = true;
-  render();
-});
 
 new ResizeObserver(drawWires).observe(treeEl);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawWires);
@@ -966,5 +994,6 @@ resetPipeline();
 syncTree();
 render();
 pollJournal().then(statusLoop);
+activityLoop();
 setInterval(pollJournal, JOURNAL_POLL_MS);
 setInterval(render, 1000);
