@@ -197,6 +197,7 @@ h2 { font-size: 24px; margin-top: 6px; }
   transition: border-color 220ms var(--ease-out), opacity 220ms var(--ease-out);
 }
 .node.is-leaf { flex: none; max-width: 172px; min-height: 176px; padding: 12px; }
+.node.is-integration { flex: none; max-width: 236px; min-height: 134px; padding: 12px 14px; }
 .tree .app-list { flex-direction: column; justify-content: flex-start; gap: 10px; max-width: 236px; padding-left: 30px; }
 .tree .app-list > li { flex: none; align-items: stretch; }
 .tree .app-list .node.is-leaf { max-width: none; min-height: 0; }
@@ -278,6 +279,7 @@ h2 { font-size: 24px; margin-top: 6px; }
   .tree > ul > li > ul { gap: 10px; }
   .tree .app-list { max-width: none; }
   .node, .node.is-leaf { flex: none; max-width: none; min-height: 0; }
+  .node.is-integration { max-width: none; min-height: 134px; }
 }
 
 /* ---------- journal + clips ---------- */

@@ -589,6 +589,7 @@ const collapsedNodes = new Set(['composio', 'openshorts']);
 function buildNode(def) {
   const li = el('li');
   const node = el('div', def.leaf ? 'node is-leaf' : 'node');
+  if (def.id === 'composio' || def.id.startsWith('module-')) node.classList.add('is-integration');
   node.dataset.state = 'idle';
   if (def.tip) node.title = def.tip;
   const status = el('p', 'node-status');
