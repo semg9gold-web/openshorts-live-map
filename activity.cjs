@@ -23,6 +23,7 @@ function parseArgs(value) {
 function sources(tool, args) {
   const found = new Set(['agent']);
   if (/blender/i.test(tool)) found.add('blender');
+  if (/magnific/i.test(tool)) found.add('magnific');
   if (!/composio/i.test(tool)) return [...found];
   found.add('composio');
   const names = [args.tool_slug, args.toolkit_slug];

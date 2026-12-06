@@ -84,6 +84,11 @@
       "id": "blender",
       "name": "Blender MCP",
       "description": "Connexion MCP à Blender sur Mammouth"
+    },
+    {
+      "id": "magnific",
+      "name": "Magnific MCP",
+      "description": "Serveur MCP Magnific"
     }
   ]
 }
