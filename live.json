@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-06T12:19:10Z",
+  "updated_at": "2026-12-06T13:28:53Z",
   "job": null,
   "toolkits": [
     {
@@ -79,5 +79,11 @@
       "url": "https://www.youtube.com/watch?v=rHWvQz1urbw"
     }
   ],
-  "modules": []
+  "modules": [
+    {
+      "id": "blender",
+      "name": "Blender MCP",
+      "description": "Connexion MCP à Blender sur Mammouth"
+    }
+  ]
 }
